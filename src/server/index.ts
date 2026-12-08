@@ -21,7 +21,8 @@ if (!store.getUserByEmail('demo@scrollcraft.app')) {
 const distDir = path.resolve(process.cwd(), 'dist');
 const server = createAppServer(store, { distDir });
 const port = Number(process.env.PORT || 3001);
+const host = process.env.HOST || '0.0.0.0';
 
-server.listen(port, '127.0.0.1', () => {
-  console.log(`ScrollCraft server listening on http://127.0.0.1:${port}`);
+server.listen(port, host, () => {
+  console.log(`ScrollCraft server listening on http://${host}:${port}`);
 });

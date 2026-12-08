@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: scrollcraft
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.0.0
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: FEATURE_ANALYTICS
+        value: "false"
