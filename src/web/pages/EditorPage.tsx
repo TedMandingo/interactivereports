@@ -136,49 +136,65 @@ export function EditorPage({ storyId, navigate, onBalanceChange, balance }: Prop
     setSaveState('saving');
   };
 
-  // Workspace Dashboard when no storyId is selected
+  // Workspace Dashboard when no storyId is selected (Image 2 pill sidebar + bento grid)
   if (!storyId || !story || !page) {
     return (
       <div className="container">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-          <div>
-            <span className="pill">Workspace Stories · {balance} credits available</span>
-            <h1 style={{ marginBottom: '0.25rem' }}>Your Stories</h1>
-            <p className="muted" style={{ margin: 0 }}>Manual editing is always free. AI generation spends 48–72 credits.</p>
-          </div>
-          <div style={{ display: 'flex', gap: '0.6rem' }}>
-            <button className="btn btn-primary" onClick={() => setShowGenModal(true)}>+ New AI Story (Plan first)</button>
-            <button
-              className="btn"
-              onClick={async () => {
-                const res = await api.createStory({ templateId: 'data-storytelling-flagship' });
-                navigate(`/editor/${res.story.id}`);
-              }}
-            >
-              + Blank Story (Free)
-            </button>
-          </div>
-        </div>
+        <div className="workspace-shell">
+          <aside className="workspace-rail">
+            <div style={{ padding: '0.4rem 0.65rem 0.75rem', borderBottom: '1px solid var(--border)' }}>
+              <div style={{ fontWeight: 800, fontSize: '0.95rem' }}>Workspace</div>
+              <div className="muted" style={{ fontSize: '0.76rem' }}>{balance} credits available</div>
+            </div>
+            <button className="rail-item active" onClick={() => navigate('/app')}>Stories ({stories.length})</button>
+            <button className="rail-item" onClick={() => navigate('/templates')}>Templates (151)</button>
+            <button className="rail-item" onClick={() => navigate('/widgets/scroll-video')}>Widget Playground</button>
+            <button className="rail-item" onClick={() => navigate('/settings?tab=billing')}>Billing &amp; Credits</button>
+            <button className="rail-item" onClick={() => navigate('/settings?tab=integrations')}>MCP &amp; API Keys</button>
+            <button className="rail-item" onClick={() => navigate('/settings?tab=domains')}>Domains</button>
+          </aside>
 
-        <div className="grid-3" style={{ marginTop: '1.5rem' }}>
-          {stories.map((st) => (
-            <div key={st.id} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.8rem' }}>
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
-                  <span className="pill">{st.status}</span>
-                  <span className="muted" style={{ fontSize: '0.75rem' }}>{st.origin}</span>
-                </div>
-                <h3 style={{ margin: '0.6rem 0 0.2rem' }}>{st.page.title}</h3>
-                <div className="muted" style={{ fontSize: '0.8rem' }}>{st.page.sections.length} sections</div>
+                <h1 style={{ margin: '0 0 0.2rem' }}>Your Stories</h1>
+                <p className="muted" style={{ margin: 0 }}>Manual editing is always free. AI generation spends 48–72 credits.</p>
               </div>
-              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                <button className="btn btn-sm btn-primary" onClick={() => navigate(`/editor/${st.id}`)}>Open Editor</button>
-                {st.status === 'published' && st.slug && (
-                  <a className="btn btn-sm" href={`/s/${st.slug}`} target="_blank" rel="noreferrer">View Live</a>
-                )}
+              <div style={{ display: 'flex', gap: '0.55rem' }}>
+                <button className="btn btn-primary" onClick={() => setShowGenModal(true)}>+ New AI Story</button>
+                <button
+                  className="btn"
+                  onClick={async () => {
+                    const res = await api.createStory({ templateId: 'data-storytelling-flagship' });
+                    navigate(`/editor/${res.story.id}`);
+                  }}
+                >
+                  + Blank Story
+                </button>
               </div>
             </div>
-          ))}
+
+            <div className="grid-3">
+              {stories.map((st) => (
+                <div key={st.id} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.8rem' }}>
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
+                      <span className="pill">{st.status}</span>
+                      <span className="muted" style={{ fontSize: '0.75rem' }}>{st.origin}</span>
+                    </div>
+                    <h3 style={{ margin: '0.6rem 0 0.2rem' }}>{st.page.title}</h3>
+                    <div className="muted" style={{ fontSize: '0.8rem' }}>{st.page.sections.length} sections</div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                    <button className="btn btn-sm btn-primary" onClick={() => navigate(`/editor/${st.id}`)}>Open Editor</button>
+                    {st.status === 'published' && st.slug && (
+                      <a className="btn btn-sm" href={`/s/${st.slug}`} target="_blank" rel="noreferrer">View Live</a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         {showGenModal && renderGenerationModal()}

@@ -19,6 +19,7 @@ export function MarketingPage({ route, navigate, onUseTemplate, isAuthed }: Prop
   const [selectedCat, setSelectedCat] = useState<string>('all');
   const [tplQuery, setTplQuery] = useState<string>('');
   const [tplScope, setTplScope] = useState<'public' | 'flagship'>('public');
+  const [heroPrompt, setHeroPrompt] = useState<string>('');
   const [pricing, setPricing] = useState<{
     plans: PlanSpec[];
     competitors: Array<{ slug: string; name: string; tagline: string; rows: Array<{ feature: string; us: string; them: string }> }>;
@@ -185,21 +186,39 @@ export function MarketingPage({ route, navigate, onUseTemplate, isAuthed }: Prop
             <button className={`btn btn-sm ${tplScope === 'flagship' ? 'btn-primary' : ''}`} onClick={() => setTplScope('flagship')}>Flagship ({categories.length})</button>
             <input
               className="input"
-              style={{ width: 210 }}
+              style={{ width: 220 }}
               placeholder="Search templates..."
               value={tplQuery}
               onChange={(e) => setTplQuery(e.target.value)}
             />
-            <select className="select" style={{ width: 'auto', minWidth: 220 }} value={selectedCat} onChange={(e) => setSelectedCat(e.target.value)}>
-              <option value="all">All {categories.length} Categories ({templates.length})</option>
-              {categories.map((c) => (
-                <option key={c.slug} value={c.slug}>{c.name} ({templates.filter((t) => t.categorySlug === c.slug).length})</option>
-              ))}
-            </select>
           </div>
         </div>
 
-        <div className="grid-3" style={{ marginTop: '1.5rem' }}>
+        {/* Horizontal Category Count Chips (Image 2 inspiration) */}
+        <div className="cat-chip-strip" style={{ marginTop: '1rem' }}>
+          <button
+            className={`cat-chip ${selectedCat === 'all' ? 'active' : ''}`}
+            onClick={() => setSelectedCat('all')}
+          >
+            <div style={{ fontSize: '0.78rem', fontWeight: 600, opacity: 0.78 }}>All</div>
+            <div className="cat-chip-count">{templates.length}</div>
+          </button>
+          {categories.map((c) => {
+            const count = templates.filter((t) => t.categorySlug === c.slug).length;
+            return (
+              <button
+                key={c.slug}
+                className={`cat-chip ${selectedCat === c.slug ? 'active' : ''}`}
+                onClick={() => setSelectedCat(c.slug)}
+              >
+                <div style={{ fontSize: '0.78rem', fontWeight: 600, opacity: 0.78, whiteSpace: 'nowrap' }}>{c.name}</div>
+                <div className="cat-chip-count">{count}</div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="grid-3" style={{ marginTop: '1rem' }}>
           {visible.slice(0, 60).map((tpl) => (
             <div key={tpl.id} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.75rem' }}>
               <div>
@@ -218,7 +237,7 @@ export function MarketingPage({ route, navigate, onUseTemplate, isAuthed }: Prop
           ))}
         </div>
         {visible.length > 60 && (
-          <p className="muted" style={{ marginTop: '1rem' }}>Showing first 60 of {visible.length} templates. Search or filter by category above to narrow down.</p>
+          <p className="muted" style={{ marginTop: '1rem' }}>Showing first 60 of {visible.length} templates. Search or click a category chip above to narrow down.</p>
         )}
       </div>
     );
@@ -226,26 +245,88 @@ export function MarketingPage({ route, navigate, onUseTemplate, isAuthed }: Prop
 
   // Home marketing page
   return (
-    <div className="container" style={{ display: 'grid', gap: '3.5rem' }}>
-      {/* Hero */}
-      <section style={{ textAlign: 'center', padding: '2rem 0' }}>
-        <span className="pill">{counts.public} Interactive Widgets · Editable Scene Plan · MCP Ready</span>
-        <h1 style={{ fontSize: 'clamp(2.2rem, 5vw, 3.8rem)', maxWidth: 860, margin: '0.9rem auto' }}>
-          Describe your story → AI plans every scene → the page builds itself → publish with one click
-        </h1>
-        <p className="muted" style={{ maxWidth: 660, margin: '0 auto 1.5rem', fontSize: '1.08rem' }}>
-          Turn a prompt, URL, PDF, Word doc, or CSV into a deterministic, scroll-driven story. Manual edits are always free; pay only when generating new AI media.
-        </p>
-        <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-          <button className="btn btn-primary" onClick={() => navigate(isAuthed ? '/app' : '/login')}>
-            Start with 50 Free Credits
-          </button>
-          <button className="btn" onClick={() => navigate('/widgets/scroll-video')}>
-            Open Free Widget Playground
-          </button>
-          <button className="btn" onClick={() => navigate('/templates')}>
-            Browse {templates.length} Templates
-          </button>
+    <div className="container" style={{ display: 'grid', gap: '3rem' }}>
+      {/* Fluid Cyan-Amber Glass Hero (Image 1 inspiration) */}
+      <section className="hero-mesh">
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem', alignItems: 'center' }}>
+          <div>
+            <span className="pill" style={{ background: 'rgba(255,255,255,0.22)', color: '#ffffff' }}>
+              {counts.public} Interactive Widgets · Editable Scene Plan · MCP Ready
+            </span>
+            <h1 style={{ fontSize: 'clamp(2rem, 4.2vw, 3.35rem)', lineHeight: 1.08, margin: '0.9rem 0' }}>
+              Describe your story. AI plans every scene before building.
+            </h1>
+            <p style={{ opacity: 0.9, fontSize: '1.02rem', maxWidth: 540, margin: '0 0 1.35rem' }}>
+              Turn a prompt, URL, PDF, Word doc, or CSV into a deterministic scroll-driven page. Manual edits are always free.
+            </p>
+            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <button className="btn btn-primary" onClick={() => navigate(isAuthed ? '/app' : '/auth/login')}>
+                Start with 50 Free Credits
+              </button>
+              <button className="btn" onClick={() => navigate('/widgets/scroll-video')}>
+                Open Widget Playground
+              </button>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gap: '0.85rem' }}>
+            <div className="hero-glass-card">
+              <div style={{ fontSize: '0.78rem', opacity: 0.85 }}>Deterministic Engine</div>
+              <div style={{ fontSize: '2rem', fontWeight: 800, lineHeight: 1.15 }}>{counts.public} Widgets</div>
+              <div style={{ fontSize: '0.82rem', opacity: 0.85 }}>4.73 KB gzipped shared scroll runtime · {counts.mcp} MCP-ready</div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+              <div className="hero-glass-card">
+                <div style={{ fontSize: '0.75rem', opacity: 0.85 }}>Template Library</div>
+                <div style={{ fontSize: '1.5rem', fontWeight: 800 }}>{templates.length}</div>
+                <div style={{ fontSize: '0.76rem', opacity: 0.85 }}>{categories.length} categories</div>
+              </div>
+              <div className="hero-glass-card">
+                <div style={{ fontSize: '0.75rem', opacity: 0.85 }}>Manual Edits</div>
+                <div style={{ fontSize: '1.5rem', fontWeight: 800 }}>$0 / 0 cr</div>
+                <div style={{ fontSize: '0.76rem', opacity: 0.85 }}>Always free</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Floating Glass Prompt Dock */}
+        <div className="prompt-dock">
+          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+            {[
+              ['2026 Clean Energy Annual Report', 'Annual report with solar/wind growth charts'],
+              ['CSV Data Story', 'Turn quarterly metrics into step-by-step charts'],
+              ['Product Launch Timeline', 'Hardware reveal with scroll-video hero'],
+            ].map(([label, text]) => (
+              <button key={label} type="button" className="prompt-chip" onClick={() => setHeroPrompt(text)}>
+                {label} +
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <input
+              className="input"
+              style={{ background: 'rgba(255,255,255,0.92)', border: 0 }}
+              placeholder="Describe your story, paste a URL, or pick a prompt chip..."
+              value={heroPrompt}
+              onChange={(e) => setHeroPrompt(e.target.value)}
+            />
+            <button
+              className="btn btn-primary"
+              style={{ whiteSpace: 'nowrap' }}
+              onClick={() => {
+                if (heroPrompt.trim()) {
+                  localStorage.setItem(
+                    'scrollcraft_pending_brief',
+                    JSON.stringify({ title: heroPrompt.slice(0, 60), description: heroPrompt }),
+                  );
+                }
+                navigate(isAuthed ? '/app' : '/auth/login');
+              }}
+            >
+              Plan Scenes &rarr;
+            </button>
+          </div>
         </div>
       </section>
 
