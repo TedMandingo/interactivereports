@@ -82,7 +82,19 @@ export function App() {
     navigate('/app');
   };
 
+  const isAuthRoute = route === '/login' || route === '/auth/login' || route === '/auth/register';
   const isEditorRoute = route.startsWith('/editor/') || route === '/app' || route === '/settings';
+  const showAuthWall = isAuthRoute || (isEditorRoute && !isAuthed);
+
+  if (showAuthWall) {
+    return (
+      <LoginWall
+        initialMode={route === '/auth/register' ? 'register' : 'login'}
+        navigate={navigate}
+        onAuthed={handleAuthed}
+      />
+    );
+  }
 
   return (
     <div>
@@ -114,7 +126,7 @@ export function App() {
               </button>
             </>
           ) : (
-            <button className="btn btn-sm btn-primary" onClick={() => navigate('/login')}>Sign in</button>
+            <button className="btn btn-sm btn-primary" onClick={() => navigate('/auth/login')}>Sign in</button>
           )}
         </nav>
       </header>
@@ -125,10 +137,6 @@ export function App() {
           navigate={navigate}
           onTryInEditor={handleTryWcfgInEditor}
         />
-      ) : route === '/login' ? (
-        <LoginWall onAuthed={handleAuthed} />
-      ) : isEditorRoute && !isAuthed ? (
-        <LoginWall onAuthed={handleAuthed} />
       ) : route === '/settings' ? (
         <SettingsPage onBalanceChange={setBalance} />
       ) : route === '/app' ? (

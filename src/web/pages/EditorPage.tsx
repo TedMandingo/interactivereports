@@ -151,7 +151,7 @@ export function EditorPage({ storyId, navigate, onBalanceChange, balance }: Prop
             <button
               className="btn"
               onClick={async () => {
-                const res = await api.createStory({ templateId: 'blank-story-flagship' });
+                const res = await api.createStory({ templateId: 'data-storytelling-flagship' });
                 navigate(`/editor/${res.story.id}`);
               }}
             >

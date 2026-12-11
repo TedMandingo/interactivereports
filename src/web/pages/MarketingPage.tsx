@@ -17,6 +17,8 @@ export function MarketingPage({ route, navigate, onUseTemplate, isAuthed }: Prop
   const [templates, setTemplates] = useState<Template[]>([]);
   const [categories, setCategories] = useState<Array<{ name: string; slug: string; exampleFocus: string; accent: string }>>([]);
   const [selectedCat, setSelectedCat] = useState<string>('all');
+  const [tplQuery, setTplQuery] = useState<string>('');
+  const [tplScope, setTplScope] = useState<'public' | 'flagship'>('public');
   const [pricing, setPricing] = useState<{
     plans: PlanSpec[];
     competitors: Array<{ slug: string; name: string; tagline: string; rows: Array<{ feature: string; us: string; them: string }> }>;
@@ -163,41 +165,60 @@ export function MarketingPage({ route, navigate, onUseTemplate, isAuthed }: Prop
 
   // /templates gallery
   if (route === '/templates') {
-    const visible = selectedCat === 'all' ? templates : templates.filter((t) => t.categorySlug === selectedCat);
+    const q = tplQuery.trim().toLowerCase();
+    const visible = templates.filter((t) => {
+      if (selectedCat !== 'all' && t.categorySlug !== selectedCat) return false;
+      if (tplScope === 'flagship' && !t.isFlagship) return false;
+      if (q && !t.title.toLowerCase().includes(q) && !t.category.toLowerCase().includes(q)) return false;
+      return true;
+    });
     return (
       <div className="container">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
             <span className="pill">{templates.length} Templates · {categories.length} Categories</span>
-            <h1 style={{ marginBottom: '0.25rem' }}>Public Template Gallery</h1>
+            <h1 style={{ marginBottom: '0.25rem' }}>Templates</h1>
             <p className="muted" style={{ margin: 0 }}>Every template renders live with zero login required.</p>
           </div>
-          <select className="select" style={{ width: 'auto', minWidth: 240 }} value={selectedCat} onChange={(e) => setSelectedCat(e.target.value)}>
-            <option value="all">All {categories.length} Categories ({templates.length})</option>
-            {categories.map((c) => (
-              <option key={c.slug} value={c.slug}>{c.name} (5)</option>
-            ))}
-          </select>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <button className={`btn btn-sm ${tplScope === 'public' ? 'btn-primary' : ''}`} onClick={() => setTplScope('public')}>Public ({templates.length})</button>
+            <button className={`btn btn-sm ${tplScope === 'flagship' ? 'btn-primary' : ''}`} onClick={() => setTplScope('flagship')}>Flagship ({categories.length})</button>
+            <input
+              className="input"
+              style={{ width: 210 }}
+              placeholder="Search templates..."
+              value={tplQuery}
+              onChange={(e) => setTplQuery(e.target.value)}
+            />
+            <select className="select" style={{ width: 'auto', minWidth: 220 }} value={selectedCat} onChange={(e) => setSelectedCat(e.target.value)}>
+              <option value="all">All {categories.length} Categories ({templates.length})</option>
+              {categories.map((c) => (
+                <option key={c.slug} value={c.slug}>{c.name} ({templates.filter((t) => t.categorySlug === c.slug).length})</option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <div className="grid-3" style={{ marginTop: '1.5rem' }}>
           {visible.slice(0, 60).map((tpl) => (
             <div key={tpl.id} className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.75rem' }}>
               <div>
-                <span className="pill">{tpl.isFlagship ? `${tpl.category} · Flagship` : tpl.category}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.4rem' }}>
+                  <span className="pill">{tpl.category}</span>
+                  <span className="muted" style={{ fontSize: '0.74rem' }}>{tpl.isFlagship ? 'Flagship' : 'Public'}</span>
+                </div>
                 <h3 style={{ margin: '0.6rem 0 0.25rem' }}>{tpl.title}</h3>
-                <p className="muted" style={{ fontSize: '0.84rem', margin: 0 }}>{tpl.summary}</p>
               </div>
               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-                <a className="btn btn-sm" href={`/templates/${tpl.id}/preview`} target="_blank" rel="noreferrer">Preview</a>
-                <button className="btn btn-sm btn-primary" onClick={() => onUseTemplate(tpl.id)}>Use this</button>
+                <a className="btn btn-sm" href={`/preview/template/${tpl.id}`} target="_blank" rel="noreferrer">Preview</a>
+                <button className="btn btn-sm btn-primary" onClick={() => onUseTemplate(tpl.id)}>Use template</button>
                 <button className="btn btn-sm" onClick={() => navigate(`/tools/${tpl.categorySlug}-maker/#t=${tpl.id}`)}>Maker</button>
               </div>
             </div>
           ))}
         </div>
         {visible.length > 60 && (
-          <p className="muted" style={{ marginTop: '1rem' }}>Showing first 60 of {visible.length} templates. Filter by category above to inspect any specific group.</p>
+          <p className="muted" style={{ marginTop: '1rem' }}>Showing first 60 of {visible.length} templates. Search or filter by category above to narrow down.</p>
         )}
       </div>
     );

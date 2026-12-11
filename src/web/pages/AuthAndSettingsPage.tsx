@@ -2,11 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { api, setSessionToken } from '../api.ts';
 
 type AuthProps = {
+  initialMode?: 'login' | 'register';
+  navigate: (to: string) => void;
   onAuthed: () => void;
 };
 
-export function LoginWall({ onAuthed }: AuthProps) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+export function LoginWall({ initialMode = 'login', navigate, onAuthed }: AuthProps) {
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
+  const [showEmailForm, setShowEmailForm] = useState(false);
   const [email, setEmail] = useState('demo@scrollcraft.app');
   const [password, setPassword] = useState('demo-password-123');
   const [name, setName] = useState('Creator');
@@ -24,46 +27,120 @@ export function LoginWall({ onAuthed }: AuthProps) {
     }
   };
 
+  const switchMode = (next: 'login' | 'register') => {
+    setMode(next);
+    setError(null);
+    navigate(next === 'register' ? '/auth/register' : '/auth/login');
+  };
+
   return (
-    <div className="container" style={{ maxWidth: 460 }}>
-      <div className="card" style={{ display: 'grid', gap: '1rem' }}>
-        <span className="pill">Workspace Sign-In</span>
-        <h1 style={{ margin: 0 }}>{mode === 'login' ? 'Sign in to ScrollCraft' : 'Create your Free account (50 credits)'}</h1>
-        <p className="muted" style={{ margin: 0, fontSize: '0.86rem' }}>
-          The editor requires an account. Template previews and the widget playground remain free and public without sign-in.
+    <div className="auth-wall">
+      <div className="auth-brand" onClick={() => navigate('/')}>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2L20 7V17L12 22L4 17V7L12 2Z" fill="#ffffff" />
+          <path d="M12 7L16.5 9.6V14.8L12 17.4L7.5 14.8V9.6L12 7Z" fill="#000000" />
+        </svg>
+        <span>scrollcraft</span>
+      </div>
+
+      <div className="auth-card">
+        <h1 style={{ margin: '0 0 0.35rem', fontSize: '1.35rem', fontWeight: 700 }}>
+          {mode === 'login' ? 'Sign in' : 'Create your account'}
+        </h1>
+        <p style={{ margin: '0 0 1.4rem', fontSize: '0.88rem', color: 'rgba(255,255,255,0.65)' }}>
+          {mode === 'login'
+            ? 'Sign in to continue to ScrollCraft'
+            : 'Start free with 50 one-time credits'}
         </p>
-        {error && <div className="err-box">{error}</div>}
-        <form onSubmit={submit} style={{ display: 'grid', gap: '0.75rem' }}>
-          {mode === 'register' && (
-            <div>
-              <label className="label">Name</label>
-              <input className="input" value={name} onChange={(e) => setName(e.target.value)} required />
-            </div>
-          )}
-          <div>
-            <label className="label">Email</label>
-            <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          </div>
-          <div>
-            <label className="label">Password</label>
-            <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-          </div>
-          <button type="submit" className="btn btn-primary">
-            {mode === 'login' ? 'Sign in' : 'Create Free Account'}
-          </button>
-        </form>
+
+        {error && <div className="err-box" style={{ marginBottom: '1rem', textAlign: 'left' }}>{error}</div>}
+
         <button
-          className="btn"
+          type="button"
+          className="auth-btn-google"
           onClick={async () => {
             const res = await api.googleAuth(email, name);
             setSessionToken(res.token);
             onAuthed();
           }}
         >
-          Continue with Google OAuth
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+          </svg>
+          <span>Continue with Google</span>
         </button>
-        <button className="btn btn-sm" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
-          {mode === 'login' ? 'Need an account? Register (50 free credits)' : 'Already have an account? Sign in'}
+
+        <div className="auth-divider">OR</div>
+
+        {!showEmailForm ? (
+          <button
+            type="button"
+            className="auth-btn-email"
+            onClick={() => setShowEmailForm(true)}
+          >
+            {mode === 'login' ? 'Sign in with email' : 'Sign up with email'}
+          </button>
+        ) : (
+          <form onSubmit={submit} style={{ display: 'grid', gap: '0.75rem', textAlign: 'left' }}>
+            {mode === 'register' && (
+              <div>
+                <label className="label">Name</label>
+                <input className="input" value={name} onChange={(e) => setName(e.target.value)} required />
+              </div>
+            )}
+            <div>
+              <label className="label">Email</label>
+              <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </div>
+            <div>
+              <label className="label">Password</label>
+              <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            </div>
+            <button type="submit" className="auth-btn-email" style={{ background: '#ffffff', color: '#000000' }}>
+              {mode === 'login' ? 'Continue with email' : 'Create Free Account'}
+            </button>
+          </form>
+        )}
+
+        <p style={{ margin: '1.35rem 0 0', fontSize: '0.84rem', color: 'rgba(255,255,255,0.58)' }}>
+          {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
+          <button
+            type="button"
+            onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
+            style={{
+              background: 'none',
+              border: 0,
+              padding: 0,
+              color: '#ffffff',
+              fontWeight: 600,
+              font: 'inherit',
+              cursor: 'pointer',
+            }}
+          >
+            {mode === 'login' ? 'Sign up for free' : 'Sign in'}
+          </button>
+        </p>
+      </div>
+
+      <div className="auth-footer">
+        <div>&copy; 2026 ScrollCraft. All rights reserved.</div>
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          style={{
+            marginTop: '0.45rem',
+            background: 'none',
+            border: 0,
+            color: 'rgba(255,255,255,0.45)',
+            font: 'inherit',
+            cursor: 'pointer',
+            textDecoration: 'underline',
+          }}
+        >
+          Back to widgets &amp; templates
         </button>
       </div>
     </div>

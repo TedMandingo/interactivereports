@@ -364,8 +364,14 @@ export function createAppHandler(store: AppStore, opts: { distDir?: string; feat
         return;
       }
 
-      if (pathname.startsWith('/templates/') && pathname.endsWith('/preview') && method === 'GET') {
-        const tplId = pathname.split('/')[2];
+      if (
+        ((pathname.startsWith('/templates/') && pathname.endsWith('/preview')) ||
+          pathname.startsWith('/preview/template/')) &&
+        method === 'GET'
+      ) {
+        const tplId = pathname.startsWith('/preview/template/')
+          ? pathname.slice('/preview/template/'.length).replace(/\/+$/, '')
+          : pathname.split('/')[2];
         const tpl = getTemplateById(tplId);
         if (!tpl) {
           html(res, 404, '<h1>Template not found</h1>');
@@ -536,7 +542,7 @@ export function createAppHandler(store: AppStore, opts: { distDir?: string; feat
         const user = store.getUserById(auth.userId)!;
         const workspace = store.getWorkspaceById(auth.workspaceId)!;
 
-        if (pathname === '/api/auth/me' && method === 'GET') {
+        if ((pathname === '/api/auth/me' || pathname === '/api/authentication/me') && method === 'GET') {
           json(res, 200, {
             user,
             workspace,
