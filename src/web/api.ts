@@ -103,6 +103,19 @@ export const api = {
       templates: Template[];
     }>(`/api/templates${category ? `?category=${encodeURIComponent(category)}` : ''}`),
 
+  getSamples: () =>
+    apiFetch<{
+      samples: Array<{
+        filename: string;
+        title: string;
+        kind: 'csv' | 'markdown' | 'json';
+        description: string;
+        byteSize: number;
+        downloadUrl: string;
+        content: string;
+      }>;
+    }>('/api/samples'),
+
   getPricing: () =>
     apiFetch<{
       plans: PlanSpec[];
@@ -149,11 +162,22 @@ export const api = {
     }),
   renderStory: (id: string, page?: Page) =>
     apiFetch<{ html: string }>(`/api/stories/${id}/render`, { method: 'POST', body: JSON.stringify({ page }) }),
-  aiAction: (id: string, sectionId: string, action: 'rewrite' | 'shorten' | 'tone' | 'swap_image' | 'ai_spotlight') =>
+  aiAction: (
+    id: string,
+    sectionId: string,
+    action: 'rewrite' | 'shorten' | 'tone' | 'swap_image' | 'ai_spotlight' | 'custom_prompt',
+    opts?: { tone?: string; prompt?: string },
+  ) =>
     apiFetch<{ story: Story; balance: number; cost: number }>(`/api/stories/${id}/ai-action`, {
       method: 'POST',
-      body: JSON.stringify({ sectionId, action }),
+      body: JSON.stringify({ sectionId, action, ...(opts ?? {}) }),
     }),
+  duplicateStory: (id: string) =>
+    apiFetch<{ story: Story }>(`/api/stories/${id}/duplicate`, { method: 'POST' }),
+  listSubmissions: (id: string) =>
+    apiFetch<{ submissions: Array<{ id: string; name: string; email: string; message: string; createdAt: string }> }>(
+      `/api/stories/${id}/submissions`,
+    ),
   publishStory: (id: string, slug?: string) =>
     apiFetch<{ story: Story; publicUrl: string }>(`/api/stories/${id}/publish`, {
       method: 'POST',

@@ -17,6 +17,7 @@ import { decodeWcfg, validateWidgetInstance } from '../core/validation.ts';
 import { renderStory, renderWidget } from '../core/render/engine.ts';
 import { buildDeterministicInlineImageUri, buildRocketFrameSvg } from '../core/render/assets.ts';
 import { getTemplateById, TEMPLATE_CATEGORIES, TEMPLATES } from '../core/templates.ts';
+import { DUMMY_ASSETS, getDummyAsset } from '../core/dummy-content.ts';
 import { exportStoryToZip } from '../core/zip.ts';
 import { AppStore } from './store.ts';
 import { handleMcpJsonRpc, TokenBucketRateLimiter, type McpAuthContext } from './mcp.ts';
@@ -353,6 +354,36 @@ export function createAppHandler(store: AppStore, opts: { distDir?: string; feat
         return;
       }
 
+      if (pathname === '/api/samples' && method === 'GET') {
+        json(res, 200, {
+          samples: DUMMY_ASSETS.map((a) => ({
+            filename: a.filename,
+            title: a.title,
+            kind: a.kind,
+            description: a.description,
+            byteSize: Buffer.byteLength(a.content, 'utf8'),
+            downloadUrl: `/api/samples/${encodeURIComponent(a.filename)}`,
+            content: a.content,
+          })),
+        });
+        return;
+      }
+
+      if (pathname.startsWith('/api/samples/') && method === 'GET') {
+        const filename = decodeURIComponent(pathname.slice('/api/samples/'.length));
+        const asset = getDummyAsset(filename);
+        if (!asset) {
+          json(res, 404, { error: 'SAMPLE_NOT_FOUND' });
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': asset.mimeType,
+          'Content-Disposition': `attachment; filename="${asset.filename}"`,
+        });
+        res.end(asset.content);
+        return;
+      }
+
       if (pathname === '/api/templates' && method === 'GET') {
         const cat = reqUrl.searchParams.get('category');
         const list = cat ? TEMPLATES.filter((t) => t.categorySlug === cat) : TEMPLATES;
@@ -626,11 +657,25 @@ export function createAppHandler(store: AppStore, opts: { distDir?: string; feat
             return;
           }
 
+          if (sub === 'duplicate' && method === 'POST') {
+            const copyPage: Page = structuredClone(story.page);
+            copyPage.title = `${copyPage.title} (Copy)`;
+            const dup = store.createStory({
+              workspaceId: workspace.id,
+              userId: user.id,
+              origin: 'editor',
+              page: copyPage,
+            });
+            json(res, 201, { story: dup });
+            return;
+          }
+
           if (sub === 'ai-action' && method === 'POST') {
             const body = await readJson<{
               sectionId: string;
-              action: 'rewrite' | 'shorten' | 'tone' | 'swap_image' | 'ai_spotlight';
+              action: 'rewrite' | 'shorten' | 'tone' | 'swap_image' | 'ai_spotlight' | 'custom_prompt';
               tone?: string;
+              prompt?: string;
             }>(req);
             const cost = CREDIT_COSTS.aiRewrite;
             store.appendLedger({
@@ -639,22 +684,31 @@ export function createAppHandler(store: AppStore, opts: { distDir?: string; feat
               storyId: story.id,
               reason: body.action === 'ai_spotlight' ? 'ai_spotlight' : 'ai_rewrite',
               amount: -cost,
-              metadata: { action: body.action, sectionId: body.sectionId },
+              metadata: { action: body.action, sectionId: body.sectionId, prompt: body.prompt },
             });
             const nextPage: Page = structuredClone(story.page);
             const sec = nextPage.sections.find((s) => s.id === body.sectionId);
             if (sec) {
-              if (typeof sec.widget.props.heading === 'string') {
-                sec.widget.props.heading =
-                  body.action === 'shorten'
-                    ? sec.widget.props.heading.split(' ').slice(0, 5).join(' ')
-                    : `${sec.widget.props.heading} (${body.tone || body.action})`;
-              }
-              if (typeof sec.widget.props.subheading === 'string') {
-                sec.widget.props.subheading =
-                  body.action === 'shorten'
-                    ? sec.widget.props.subheading.slice(0, 90)
-                    : `Refined via AI ${body.action}: ${sec.widget.props.subheading}`;
+              if (body.prompt && body.prompt.trim()) {
+                if (typeof sec.widget.props.heading === 'string') {
+                  sec.widget.props.heading = `${sec.widget.props.heading} — ${body.prompt.trim().slice(0, 60)}`;
+                }
+                if (typeof sec.widget.props.subheading === 'string') {
+                  sec.widget.props.subheading = `Updated per instruction ("${body.prompt.trim().slice(0, 80)}"): ${sec.widget.props.subheading}`.slice(0, 260);
+                }
+              } else {
+                if (typeof sec.widget.props.heading === 'string') {
+                  sec.widget.props.heading =
+                    body.action === 'shorten'
+                      ? sec.widget.props.heading.split(' ').slice(0, 5).join(' ')
+                      : `${sec.widget.props.heading} (${body.tone || body.action})`;
+                }
+                if (typeof sec.widget.props.subheading === 'string') {
+                  sec.widget.props.subheading =
+                    body.action === 'shorten'
+                      ? sec.widget.props.subheading.slice(0, 90)
+                      : `Refined via AI ${body.action}: ${sec.widget.props.subheading}`;
+                }
               }
             }
             const updated = store.updateStory({
